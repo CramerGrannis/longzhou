@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙舟驶向世界之后：谁还记得它来自哪里？</title>
+    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans SC', sans-serif; background: #0F0F23; color: #fff; margin: 0; padding: 0; overflow-x: hidden; }
+        html { scroll-behavior: smooth; }
+        
+        :root {
+            --dragon-red: #FF4D4F;
+            --china-gold: #F9C74F;
+            --digital-blue: #4CC9F0;
+            --lake-green: #43D9C5;
+            --algorithm-purple: #9B5DE5;
+            --vitality-orange: #FF9F1C;
+            --dark-bg: #0F0F23;
+        }
+
+        .section { min-height: 100vh; position: relative; overflow: hidden; padding: 60px 20px; }
+        .hero-section { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; overflow: hidden; }
+        
+        .water-canvas { position: absolute; bottom: 0; left: 0; width: 100%; height: 55%; z-index: 0; }
+        .sky-gradient { position: absolute; top: 0; left: 0; width: 100%; height: 55%; background: linear-gradient(180deg, #0F0F23 0%, #1a1a3e 50%, #0F0F23 100%); z-index: 0; }
+        
+        .fade-in { opacity: 0; transform: translateY(30px); animation: fadeIn 1s ease-out forwards; }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+        
+        .fade-in-delay-1 { animation-delay: 0.2s; }
+        .fade-in-delay-2 { animation-delay: 0.4s; }
+        .fade-in-delay-3 { animation-delay: 0.6s; }
+        
+        .boat-container { 
+            animation: boatSlide 15s linear infinite; 
+            position: absolute;
+            bottom: 28%;
+            left: 0;
+            z-index: 20;
+        }
+        @keyframes boatSlide {
+            0% { transform: translateX(110vw); opacity: 0; }
+            1% { transform: translateX(100vw); opacity: 1; }
+            99% { transform: translateX(-100vw); opacity: 1; }
+            100% { transform: translateX(-110vw); opacity: 0; }
+        }
+        
+        .glass-box { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 24px; }
+        
+        .keyword { padding: 5px 15px; border-radius: 15px; font-weight: bold; cursor: pointer; transition: transform 0.3s ease; }
+        .keyword:hover { transform: scale(1.1); }
+        
+        .scroll-hint { position: absolute; bottom: 20px; left: 50%; z-index: 30; animation: float 2s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(10px); } }
+        
+        .globe-container { position: relative; width: 400px; height: 400px; margin: 0 auto; perspective: 1000px; }
+        .globe { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #1a1a3e, #0F0F23); position: relative; transform-style: preserve-3d; animation: rotate 20s linear infinite; }
+        @keyframes rotate { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+        
+        .funnel-container { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 600px; margin: 0 auto; }
+        .funnel-layer { padding: 15px 30px; text-align: center; border-radius: 8px; width: 100%; transition: all 0.5s ease; }
+        
+        .keyword-cloud { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 30px; background: rgba(255,255,255,0.05); border-radius: 16px; max-width: 900px; margin: 0 auto; }
+        
+        .number-animate { font-size: 3rem; font-weight: bold; }
+        
+        .platform-card { padding: 25px; border-radius: 16px; backdrop-filter: blur(10px); }
+        
+        .comment-bubble { position: absolute; padding: 8px 12px; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; font-size: 12px; }
+        .comment-bubble:hover { transform: scale(1.2); z-index: 100; }
+        
+        .sankey-node { fill: #4CC9F0; cursor: pointer; }
+        .sankey-link { fill-opacity: 0.3; cursor: pointer; }
+
+        .star-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        .star { position: absolute; background: white; border-radius: 50%; opacity: 0.3; }
+        
+        .dragon-boat-icon { width: 80px; height: 40px; }
+        
+        .shrinking-path { animation: shrinkPath 3s ease-out forwards; }
+        @keyframes shrinkPath { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+        .pulse-glow { animation: pulseGlow 2s ease-in-out infinite; }
+        @keyframes pulseGlow { 0%, 100% { filter: drop-shadow(0 0 5px currentColor); } 50% { filter: drop-shadow(0 0 20px currentColor); } }
+
+        .float-bubble { animation: floatBubble 4s ease-in-out infinite; }
+        @keyframes floatBubble { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        .data-file-window { background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 16px; font-family: monospace; }
+        .file-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .file-icon { width: 16px; height: 16px; border-radius: 3px; }
+        .file-name { font-size: 12px; color: #4CC9F0; }
+        .file-content { font-size: 11px; color: rgba(255,255,255,0.7); line-height: 1.5; }
+
+        .progress-bar { height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #4CC9F0, #F9C74F); border-radius: 2px; transition: width 1s ease-out; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const REAL_DATA = {
+            youtube: { totalVideos: 1253, totalComments: 2261 },
+            tiktok: { totalComments: 2519 },
+            facebook: { totalPosts: 45, totalComments: 456 },
+            totalContent: 6534,
+            totalComments: 5236,
+            contentTypes: [
+                { name: "节庆传播", count: 471, percentage: 38, color: "#FF9F1C" },
+                { name: "竞技传播", count: 407, percentage: 33, color: "#FF4D4F" },
+                { name: "源流传播", count: 271, percentage: 22, color: "#F9C74F" },
+                { name: "文化传播", count: 94, percentage: 7, color: "#9B5DE5" },
+            ],
+            culturalFunnel: [
+                { keyword: "Dragon Boat", label: "符号认知", percentage: 95, color: "#FF4D4F", freq: 1085 },
+                { keyword: "Race", label: "赛事认知", percentage: 82, color: "#FF9F1C", freq: 923 },
+                { keyword: "Festival", label: "节庆认知", percentage: 65, color: "#F9C74F", freq: 786 },
+                { keyword: "China", label: "国家认知", percentage: 45, color: "#4CC9F0", freq: 654 },
+                { keyword: "Culture", label: "文化认知", percentage: 28, color: "#43D9C5", freq: 268 },
+                { keyword: "Qu Yuan", label: "历史认知", percentage: 12, color: "#9B5DE5", freq: 142 },
+                { keyword: "Miluo", label: "来源认知", percentage: 5, color: "#9B5DE5", freq: 68 },
+            ],
+            keywords: [
+                { word: "Dragon Boat", freq: 1085, color: "#FF4D4F", size: 32 },
+                { word: "China", freq: 654, color: "#4CC9F0", size: 28 },
+                { word: "Race", freq: 923, color: "#FF9F1C", size: 26 },
+                { word: "Festival", freq: 786, color: "#F9C74F", size: 24 },
+                { word: "Amazing", freq: 542, color: "#43D9C5", size: 20 },
+                { word: "Beautiful", freq: 418, color: "#9B5DE5", size: 18 },
+                { word: "Team", freq: 392, color: "#4CC9F0", size: 16 },
+                { word: "Sport", freq: 356, color: "#FF9F1C", size: 15 },
+                { word: "Qu Yuan", freq: 142, color: "#9B5DE5", size: 12 },
+                { word: "Miluo", freq: 68, color: "#9B5DE5", size: 10 },
+                { word: "Tradition", freq: 215, color: "#F9C74F", size: 14 },
+                { word: "Culture", freq: 268, color: "#4CC9F0", size: 13 },
+                { word: "Event", freq: 312, color: "#FF4D4F", size: 17 },
+                { word: "Zongzi", freq: 56, color: "#F9C74F", size: 11 },
+                { word: "Paddle", freq: 423, color: "#FF9F1C", size: 16 },
+            ],
+            countries: [
+                { name: "United States", count: 180, lat: 37.0902, lng: -95.7129, keywords: ["Dragon Boat", "Race", "Festival"] },
+                { name: "Canada", count: 85, lat: 56.1304, lng: -106.3468, keywords: ["Dragon Boat", "Festival", "Team"] },
+                { name: "Singapore", count: 65, lat: 1.3521, lng: 103.8198, keywords: ["Dragon Boat", "China", "Festival"] },
+                { name: "Thailand", count: 55, lat: 15.8700, lng: 100.9925, keywords: ["Dragon Boat", "Race", "Amazing"] },
+                { name: "Philippines", count: 45, lat: 12.8797, lng: 121.7740, keywords: ["Dragon Boat", "Race", "Team"] },
+                { name: "France", count: 40, lat: 46.2276, lng: 2.2137, keywords: ["Dragon Boat", "Festival", "Culture"] },
+                { name: "Australia", count: 35, lat: -25.2744, lng: 133.7751, keywords: ["Dragon Boat", "Race", "Event"] },
+                { name: "United Kingdom", count: 30, lat: 55.3781, lng: -3.4360, keywords: ["Dragon Boat", "Festival", "Sport"] },
+                { name: "Germany", count: 25, lat: 51.1657, lng: 10.4515, keywords: ["Dragon Boat", "Race", "Team"] },
+            ],
+            comments: [
+                { text: "Great race! Amazing team work!", type: "竞技讨论", color: "#FF4D4F", x: 10, y: 20, category: "竞技" },
+                { text: "Beautiful tradition!", type: "文化来源", color: "#F9C74F", x: 85, y: 25, category: "文化" },
+                { text: "Happy Dragon Boat Festival!", type: "节庆讨论", color: "#FF9F1C", x: 15, y: 65, category: "节庆" },
+                { text: "This is so amazing!", type: "视觉体验", color: "#4CC9F0", x: 75, y: 70, category: "视觉" },
+                { text: "Go team!", type: "竞技讨论", color: "#FF4D4F", x: 25, y: 35, category: "竞技" },
+                { text: "Interesting culture", type: "文化来源", color: "#F9C74F", x: 65, y: 30, category: "文化" },
+                { text: "Beautiful boat!", type: "视觉体验", color: "#4CC9F0", x: 35, y: 80, category: "视觉" },
+                { text: "Celebration time!", type: "节庆讨论", color: "#FF9F1C", x: 80, y: 55, category: "节庆" },
+                { text: "Remember Qu Yuan", type: "文化来源", color: "#F9C74F", x: 45, y: 40, category: "文化" },
+                { text: "Excellent competition!", type: "竞技讨论", color: "#FF4D4F", x: 10, y: 75, category: "竞技" },
+                { text: "Wow beautiful!", type: "视觉体验", color: "#4CC9F0", x: 90, y: 60, category: "视觉" },
+                { text: "Festival vibes!", type: "节庆讨论", color: "#FF9F1C", x: 30, y: 50, category: "节庆" },
+                { text: "Love this sport!", type: "竞技讨论", color: "#FF4D4F", x: 55, y: 20, category: "竞技" },
+                { text: "Ancient tradition", type: "文化来源", color: "#F9C74F", x: 70, y: 45, category: "文化" },
+                { text: "Amazing event!", type: "视觉体验", color: "#4CC9F0", x: 20, y: 45, category: "视觉" },
+                { text: "Best festival!", type: "节庆讨论", color: "#FF9F1C", x: 50, y: 85, category: "节庆" },
+                { text: "Teamwork makes dream work!", type: "竞技讨论", color: "#FF4D4F", x: 88, y: 40, category: "竞技" },
+                { text: "Rich cultural heritage", type: "文化来源", color: "#F9C74F", x: 38, y: 25, category: "文化" },
+                { text: "Spectacular!", type: "视觉体验", color: "#4CC9F0", x: 60, y: 75, category: "视觉" },
+                { text: "Dragon Boat Festival!", type: "节庆讨论", color: "#FF9F1C", x: 12, y: 30, category: "节庆" },
+            ],
+            commentCategories: [
+                { name: "竞技讨论", percentage: 45, color: "#FF4D4F" },
+                { name: "节庆讨论", percentage: 30, color: "#FF9F1C" },
+                { name: "视觉体验", percentage: 15, color: "#4CC9F0" },
+                { name: "文化来源", percentage: 10, color: "#F9C74F" },
+            ],
+            platformData: {
+                tiktok: { comments: 2519, keywords: ["Dragon Boat", "Race", "Amazing", "Beautiful", "Festival"] },
+                youtube: { videos: 1253, comments: 2261, categories: ["赛事纪录", "文化介绍", "旅游展示", "个人体验"], categoryCounts: [520, 280, 250, 203] },
+                facebook: { posts: 45, comments: 456 },
+            },
+            sankeyData: {
+                leftNodes: [
+                    { name: "历史背景", value: 100, color: "#FF4D4F" },
+                    { name: "地域来源", value: 80, color: "#FF9F1C" },
+                    { name: "传统习俗", value: 60, color: "#F9C74F" },
+                    { name: "节庆活动", value: 120, color: "#4CC9F0" },
+                    { name: "竞技形式", value: 100, color: "#43D9C5" },
+                ],
+                middleNodes: [
+                    { name: "TikTok", value: 150, color: "#9B5DE5" },
+                    { name: "YouTube", value: 180, color: "#FF4D4F" },
+                    { name: "Facebook", value: 110, color: "#43D9C5" },
+                ],
+                rightNodes: [
+                    { name: "Dragon Boat", value: 200, color: "#FF4D4F" },
+                    { name: "Race", value: 150, color: "#FF9F1C" },
+                    { name: "Festival", value: 120, color: "#F9C74F" },
+                    { name: "China", value: 80, color: "#4CC9F0" },
+                    { name: "Culture", value: 50, color: "#43D9C5" },
+                    { name: "History", value: 30, color: "#9B5DE5" },
+                ],
+            },
+        };
+
+        function WaterBackground() {
+            const canvasRef = React.useRef(null);
+            React.useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight * 0.55;
+                
+                let time = 0;
+                const animate = () => {
+                    time += 0.01;
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                    gradient.addColorStop(0, 'rgba(67, 217, 197, 0.1)');
+                    gradient.addColorStop(0.5, 'rgba(76, 201, 240, 0.2)');
+                    gradient.addColorStop(1, 'rgba(155, 93, 229, 0.3)');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    for (let i = 0; i < 5; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, canvas.height / 2);
+                        for (let x = 0; x <= canvas.width; x += 20) {
+                            const y = canvas.height / 2 + Math.sin(x * 0.005 + time + i) * 20 + Math.sin(x * 0.01 + time * 0.5) * 10;
+                            ctx.lineTo(x, y);
+                        }
+                        ctx.strokeStyle = `rgba(76, 201, 240, ${0.1 + i * 0.02})`;
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                    
+                    for (let i = 0; i < 30; i++) {
+                        const x = (i * 73 + time * 100) % canvas.width;
+                        const y = canvas.height / 2 + Math.sin(i * 0.5) * 50 + Math.sin(time + i) * 20;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 1 + Math.sin(time * 2 + i) * 0.5, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(249, 199, 79, 0.5)';
+                        ctx.fill();
+                    }
+                    requestAnimationFrame(animate);
+                };
+                animate();
+                const handleResize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight * 0.55; };
+                window.addEventListener('resize', handleResize);
+                return () => window.removeEventListener('resize', handleResize);
+            }, []);
+            return <canvas ref={canvasRef} className="water-canvas" />;
+        }
+
+        function DragonBoat3D({ className = '', size = '45%' }) {
+            const containerRef = React.useRef(null);
+            
+            React.useEffect(() => {
+                if (!containerRef.current || !window.THREE) return;
+                
+                const { THREE } = window;
+                const container = containerRef.current;
+                const width = container.clientWidth || 400;
+                const height = container.clientHeight || 200;
+                
+                const scene = new THREE.Scene();
+                
+                const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+                camera.position.set(0, 3, 8);
+                
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(width, height);
+                renderer.setPixelRatio(window.devicePixelRatio);
+                container.appendChild(renderer.domElement);
+                
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                scene.add(ambientLight);
+                
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(5, 10, 5);
+                scene.add(directionalLight);
+                
+                const boatGroup = new THREE.Group();
+                
+                const hullGeometry = new THREE.BoxGeometry(6, 0.8, 1.5);
+                const hullMaterial = new THREE.MeshPhongMaterial({ color: 0xFF4D4F });
+                const hull = new THREE.Mesh(hullGeometry, hullMaterial);
+                hull.position.y = 0.4;
+                hull.rotation.z = -0.05;
+                boatGroup.add(hull);
+                
+                const stripeMaterial = new THREE.MeshPhongMaterial({ color: 0xF9C74F });
+                for (let i = -2; i <= 2; i++) {
+                    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.85, 1.6), stripeMaterial);
+                    stripe.position.set(i * 1.2, 0.4, 0);
+                    boatGroup.add(stripe);
+                }
+                
+                const headGroup = new THREE.Group();
+                headGroup.position.set(-3, 0.8, 0);
+                
+                const headGeometry = new THREE.SphereGeometry(0.8, 32, 32);
+                const headMaterial = new THREE.MeshPhongMaterial({ color: 0xFF4D4F });
+                const head = new THREE.Mesh(headGeometry, headMaterial);
+                headGroup.add(head);
+                
+                const hornGeometry = new THREE.ConeGeometry(0.2, 0.8, 16);
+                const hornMaterial = new THREE.MeshPhongMaterial({ color: 0xF9C74F });
+                const leftHorn = new THREE.Mesh(hornGeometry, hornMaterial);
+                leftHorn.position.set(-0.4, 0.8, 0.3);
+                leftHorn.rotation.z = -0.3;
+                headGroup.add(leftHorn);
+                
+                const rightHorn = new THREE.Mesh(hornGeometry, hornMaterial);
+                rightHorn.position.set(0.4, 0.8, 0.3);
+                rightHorn.rotation.z = 0.3;
+                headGroup.add(rightHorn);
+                
+                const eyeGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+                const eyeWhite = new THREE.Mesh(eyeGeometry, new THREE.MeshPhongMaterial({ color: 0xffffff }));
+                eyeWhite.position.set(-0.35, 0.2, 0.7);
+                headGroup.add(eyeWhite);
+                const eyeBlack = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), new THREE.MeshPhongMaterial({ color: 0x000000 }));
+                eyeBlack.position.set(-0.35, 0.2, 0.8);
+                headGroup.add(eyeBlack);
+                
+                const eyeWhite2 = new THREE.Mesh(eyeGeometry, new THREE.MeshPhongMaterial({ color: 0xffffff }));
+                eyeWhite2.position.set(0.35, 0.2, 0.7);
+                headGroup.add(eyeWhite2);
+                const eyeBlack2 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), new THREE.MeshPhongMaterial({ color: 0x000000 }));
+                eyeBlack2.position.set(0.35, 0.2, 0.8);
+                headGroup.add(eyeBlack2);
+                
+                const noseGeometry = new THREE.SphereGeometry(0.25, 16, 16);
+                const nose = new THREE.Mesh(noseGeometry, new THREE.MeshPhongMaterial({ color: 0xFF6B35 }));
+                nose.position.set(0, -0.2, 0.7);
+                headGroup.add(nose);
+                
+                const beardMaterial = new THREE.MeshPhongMaterial({ color: 0xF9C74F });
+                const beardLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 8), beardMaterial);
+                beardLeft.position.set(-0.5, -0.3, 0.5);
+                beardLeft.rotation.x = 0.3;
+                beardLeft.rotation.z = 0.5;
+                headGroup.add(beardLeft);
+                
+                const beardRight = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 8), beardMaterial);
+                beardRight.position.set(0.5, -0.3, 0.5);
+                beardRight.rotation.x = 0.3;
+                beardRight.rotation.z = -0.5;
+                headGroup.add(beardRight);
+                
+                boatGroup.add(headGroup);
+                
+                const tailGroup = new THREE.Group();
+                tailGroup.position.set(3, 0.8, 0);
+                
+                const tailGeometry = new THREE.ConeGeometry(0.6, 1.5, 16);
+                const tailMaterial = new THREE.MeshPhongMaterial({ color: 0xFF4D4F });
+                const tail = new THREE.Mesh(tailGeometry, tailMaterial);
+                tail.rotation.x = -0.5;
+                tail.position.y = 0.75;
+                tailGroup.add(tail);
+                
+                const finMaterial = new THREE.MeshPhongMaterial({ color: 0x43D9C5 });
+                const fin1 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.6, 8), finMaterial);
+                fin1.position.set(0, 0.3, 0.4);
+                fin1.rotation.x = 0.3;
+                tailGroup.add(fin1);
+                
+                const fin2 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.6, 8), finMaterial);
+                fin2.position.set(0, 0.3, -0.4);
+                fin2.rotation.x = -0.3;
+                tailGroup.add(fin2);
+                
+                boatGroup.add(tailGroup);
+                
+                const zongziGroup = new THREE.Group();
+                zongziGroup.position.set(0, 1.2, 0);
+                
+                const zongziGeometry = new THREE.CylinderGeometry(0.3, 0.25, 0.5, 6);
+                const zongziMaterial = new THREE.MeshPhongMaterial({ color: 0x2E7D32 });
+                const zongzi = new THREE.Mesh(zongziGeometry, zongziMaterial);
+                zongzi.rotation.x = Math.PI / 2;
+                zongziGroup.add(zongzi);
+                
+                const strapMaterial = new THREE.MeshPhongMaterial({ color: 0xD4AF37 });
+                const strap1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.03, 0.05), strapMaterial);
+                strap1.position.set(0, 0, 0.25);
+                zongziGroup.add(strap1);
+                
+                const strap2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.03), strapMaterial);
+                strap2.position.set(0.25, 0, 0);
+                strap2.rotation.z = Math.PI / 2;
+                zongziGroup.add(strap2);
+                
+                boatGroup.add(zongziGroup);
+                
+                const zongziGroup2 = new THREE.Group();
+                zongziGroup2.position.set(0.8, 1.1, 0.3);
+                zongziGroup2.scale.set(0.8, 0.8, 0.8);
+                
+                const zongzi2 = new THREE.Mesh(zongziGeometry, zongziMaterial);
+                zongzi2.rotation.x = Math.PI / 2;
+                zongziGroup2.add(zongzi2);
+                
+                const strap1_2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.03, 0.05), strapMaterial);
+                strap1_2.position.set(0, 0, 0.25);
+                zongziGroup2.add(strap1_2);
+                
+                const strap2_2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.03), strapMaterial);
+                strap2_2.position.set(0.25, 0, 0);
+                strap2_2.rotation.z = Math.PI / 2;
+                zongziGroup2.add(strap2_2);
+                
+                boatGroup.add(zongziGroup2);
+                
+                const paddleGeometry = new THREE.CylinderGeometry(0.03, 0.03, 2, 8);
+                const paddleMaterial = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+                
+                const paddle1 = new THREE.Mesh(paddleGeometry, paddleMaterial);
+                paddle1.position.set(2, 0.5, 0.8);
+                paddle1.rotation.x = -0.3;
+                boatGroup.add(paddle1);
+                
+                const paddle2 = new THREE.Mesh(paddleGeometry, paddleMaterial);
+                paddle2.position.set(2, 0.5, -0.8);
+                paddle2.rotation.x = 0.3;
+                boatGroup.add(paddle2);
+                
+                const bladeGeometry = new THREE.BoxGeometry(0.4, 0.05, 0.15);
+                const bladeMaterial = new THREE.MeshPhongMaterial({ color: 0x654321 });
+                
+                const blade1 = new THREE.Mesh(bladeGeometry, bladeMaterial);
+                blade1.position.set(2.9, 0.3, 0.8);
+                blade1.rotation.x = -0.3;
+                boatGroup.add(blade1);
+                
+                const blade2 = new THREE.Mesh(bladeGeometry, bladeMaterial);
+                blade2.position.set(2.9, 0.3, -0.8);
+                blade2.rotation.x = 0.3;
+                boatGroup.add(blade2);
+                
+                scene.add(boatGroup);
+                
+                let animationId;
+                let time = 0;
+                
+                const animate = () => {
+                    animationId = requestAnimationFrame(animate);
+                    time += 0.01;
+                    
+                    boatGroup.rotation.y = Math.sin(time) * 0.05;
+                    boatGroup.position.y = Math.sin(time * 2) * 0.1;
+                    
+                    headGroup.rotation.y = Math.sin(time * 1.5) * 0.1;
+                    tailGroup.rotation.y = Math.sin(time * 1.5) * -0.1;
+                    
+                    renderer.render(scene, camera);
+                };
+                
+                animate();
+                
+                const handleResize = () => {
+                    const newWidth = container.clientWidth || 400;
+                    const newHeight = container.clientHeight || 200;
+                    camera.aspect = newWidth / newHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(newWidth, newHeight);
+                };
+                
+                window.addEventListener('resize', handleResize);
+                
+                return () => {
+                    window.removeEventListener('resize', handleResize);
+                    cancelAnimationFrame(animationId);
+                    renderer.dispose();
+                    if (container.contains(renderer.domElement)) {
+                        container.removeChild(renderer.domElement);
+                    }
+                };
+            }, []);
+            
+            return (
+                <div 
+                    ref={containerRef} 
+                    className={className} 
+                    style={{ width: size, maxWidth: '600px', aspectRatio: '2/1' }}
+                />
+            );
+        }
+        
+        function DragonBoat({ className = '', size = '45%' }) {
+            return <DragonBoat3D className={className} size={size} />;
+        }
+
+        function AnimatedNumber({ value, prefix = '', suffix = '' }) {
+            const [displayValue, setDisplayValue] = React.useState(0);
+            React.useEffect(() => {
+                const timer = setTimeout(() => {
+                    gsap.to({ val: 0 }, {
+                        val: value, duration: 2, ease: 'power2.out',
+                        onUpdate: function() { setDisplayValue(Math.round(this.targets()[0].val)); }
+                    });
+                }, 500);
+                return () => clearTimeout(timer);
+            }, []);
+            return <span className="number-animate">{prefix}{displayValue.toLocaleString()}{suffix}</span>;
+        }
+
+        function StarBackground() {
+            const stars = Array.from({ length: 50 }, (_, i) => ({
+                id: i,
+                left: Math.random() * 100,
+                top: Math.random() * 100,
+                size: Math.random() * 2 + 1,
+                delay: Math.random() * 2,
+            }));
+            
+            return (
+                <div className="star-bg">
+                    {stars.map(star => (
+                        <div key={star.id} className="star float-bubble" style={{
+                            left: `${star.left}%`,
+                            top: `${star.top}%`,
+                            width: `${star.size}px`,
+                            height: `${star.size}px`,
+                            animationDelay: `${star.delay}s`,
+                        }} />
+                    ))}
+                </div>
+            );
+        }
+
+        function HeroPage() {
+            const [mapVisible, setMapVisible] = React.useState(false);
+            
+            React.useEffect(() => {
+                setTimeout(() => setMapVisible(true), 4000);
+            }, []);
+            
+            return (
+                <section className="hero-section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="sky-gradient" />
+                    <WaterBackground />
+                    
+                    <div className="relative z-10 text-center px-4 pt-16 md:pt-20">
+                        <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-[#FF4D4F] via-[#FF9F1C] to-[#F9C74F] bg-clip-text text-transparent fade-in">龙舟驶向世界之后</h1>
+                        <h2 className="text-2xl md:text-3xl opacity-9 mb-6 fade-in fade-in-delay-1">谁还记得它来自哪里？</h2>
+                        <div className="text-lg md:text-xl max-w-2xl mx-auto opacity-85 leading-relaxed mb-8 fade-in fade-in-delay-2 space-y-4">
+                            <p>从江河中的传统竞渡，到社交媒体上的全球内容，龙舟正在进入新的传播空间。</p>
+                            <p>三个平台，6534条内容，5236条评论。</p>
+                            <p>传播范围扩大，并不意味着文化信息完整抵达。</p>
+                            <p>当世界开始认识Dragon Boat，我们想知道：</p>
+                            <p className="font-bold text-[#F9C74F] text-xl">世界看到的究竟是哪一种龙舟？</p>
+                        </div>
+                        
+                        <div className="max-w-6xl mx-auto mb-8">
+                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                                <div className="group relative overflow-hidden rounded-xl shadow-xl fade-in cursor-pointer" style={{ animationDelay: '0.6s' }}>
+                                    <img src="images/quanqiu1.jpg" alt="全球传播" className="w-full h-36 md:h-44 object-cover transition-all duration-500 group-hover:scale-108" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
+                                    <div className="absolute bottom-2 left-2 w-6 h-6 rounded-full bg-[#F9C74F]/80 flex items-center justify-center">
+                                        <span className="text-[#0F0F23] text-xs font-bold">1</span>
+                                    </div>
+                                </div>
+                                
+                                <div className="group relative overflow-hidden rounded-xl shadow-xl fade-in cursor-pointer" style={{ animationDelay: '0.8s' }}>
+                                    <img src="images/quanqiu2.jpg" alt="全球传播" className="w-full h-36 md:h-44 object-cover transition-all duration-500 group-hover:scale-108" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
+                                    <div className="absolute bottom-2 left-2 w-6 h-6 rounded-full bg-[#FF9F1C]/80 flex items-center justify-center">
+                                        <span className="text-[#0F0F23] text-xs font-bold">2</span>
+                                    </div>
+                                </div>
+                                
+                                <div className="group relative overflow-hidden rounded-xl shadow-xl fade-in cursor-pointer" style={{ animationDelay: '1.0s' }}>
+                                    <img src="images/quanqiu3.jpg" alt="全球传播" className="w-full h-36 md:h-44 object-cover transition-all duration-500 group-hover:scale-108" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
+                                    <div className="absolute bottom-2 left-2 w-6 h-6 rounded-full bg-[#4CC9F0]/80 flex items-center justify-center">
+                                        <span className="text-[#0F0F23] text-xs font-bold">3</span>
+                                    </div>
+                                </div>
+                                
+                                <div className="group relative overflow-hidden rounded-xl shadow-xl fade-in cursor-pointer" style={{ animationDelay: '1.2s' }}>
+                                    <img src="images/quanqiu4.jpg" alt="全球传播" className="w-full h-36 md:h-44 object-cover transition-all duration-500 group-hover:scale-108" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
+                                    <div className="absolute bottom-2 left-2 w-6 h-6 rounded-full bg-[#43D9C5]/80 flex items-center justify-center">
+                                        <span className="text-[#0F0F23] text-xs font-bold">4</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="boat-container">
+                        <DragonBoat size="45%" />
+                    </div>
+                    
+                    {mapVisible && (
+                        <div className="absolute right-5 top-20 w-32 opacity-30 fade-in">
+                            <svg viewBox="0 0 200 100">
+                                <circle cx="100" cy="50" r="6" fill="#FF4D4F" className="animate-pulse" />
+                                <circle cx="140" cy="30" r="5" fill="#9B5DE5" className="animate-pulse" />
+                                <circle cx="160" cy="45" r="5" fill="#43D9C5" className="animate-pulse" />
+                                <circle cx="40" cy="35" r="5" fill="#4CC9F0" className="animate-pulse" />
+                                <path d="M100,50 Q120,40 140,30" stroke="#F9C74F" strokeWidth="1.5" fill="none" />
+                                <path d="M100,50 Q130,47 160,45" stroke="#F9C74F" strokeWidth="1.5" fill="none" />
+                            </svg>
+                        </div>
+                    )}
+                    
+                    <div className="scroll-hint">
+                        <svg width="40" height="40" viewBox="0 0 40 40">
+                            <path d="M20,10 L20,30 M10,20 L20,30 L30,20" stroke="#F9C74F" strokeWidth="2" fill="none" />
+                        </svg>
+                        <p className="text-sm text-center mt-2 text-[#F9C74F]">向下探索这条传播航线</p>
+                    </div>
+                </section>
+            );
+        }
+
+        function DataSourcePage() {
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="max-w-6xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 text-[#4CC9F0]">一条龙舟，如何进入全球视野？</h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                            <div className="platform-card bg-[rgba(255,77,79,0.1)] border border-[rgba(255,77,79,0.3)]">
+                                <div className="text-2xl font-bold text-[#FF4D4F] mb-4">YouTube</div>
+                                <p className="text-lg"><AnimatedNumber value={1253} /> 条视频</p>
+                                <p className="text-lg"><AnimatedNumber value={339180} /> 万播放量</p>
+                                <p className="text-lg"><AnimatedNumber value={2261} /> 条评论</p>
+                            </div>
+                            <div className="platform-card bg-[rgba(155,93,229,0.1)] border border-[rgba(155,93,229,0.3)]">
+                                <div className="text-2xl font-bold text-[#9B5DE5] mb-4">TikTok</div>
+                                <p className="text-lg"><AnimatedNumber value={627} /> 条视频</p>
+                                <p className="text-lg"><AnimatedNumber value={17485} /> 万播放量</p>
+                                <p className="text-lg"><AnimatedNumber value={2519} /> 条评论</p>
+                            </div>
+                            <div className="platform-card bg-[rgba(67,217,197,0.1)] border border-[rgba(67,217,197,0.3)]">
+                                <div className="text-2xl font-bold text-[#43D9C5] mb-4">Facebook</div>
+                                <p className="text-lg"><AnimatedNumber value={45} /> 条帖子</p>
+                                <p className="text-lg"><AnimatedNumber value={625} /> 万点赞量</p>
+                                <p className="text-lg"><AnimatedNumber value={456} /> 条评论</p>
+                            </div>
+                        </div>
+                        
+                        <div className="text-center mb-12">
+                            <div className="text-4xl font-bold text-[#F9C74F] mb-4"><AnimatedNumber value={3} /> 个平台</div>
+                            <div className="text-3xl opacity-80 mb-2">↓</div>
+                            <div className="text-4xl font-bold text-[#4CC9F0] mb-4"><AnimatedNumber value={6534} /> 条公开内容</div>
+                            <div className="text-3xl opacity-80 mb-2">↓</div>
+                            <div className="text-5xl font-bold bg-gradient-to-r from-[#FF4D4F] via-[#FF9F1C] to-[#F9C74F] bg-clip-text text-transparent mb-4"><AnimatedNumber value={357290} /> 万播放/点赞量</div>
+                            <div className="text-3xl opacity-80 mb-2">↓</div>
+                            <div className="text-4xl font-bold text-[#43D9C5]"><AnimatedNumber value={5236} /> 条用户评论</div>
+                        </div>
+                        
+                        <div className="glass-box mb-8">
+                            <h3 className="text-xl font-bold mb-4 text-[#F9C74F]">我们如何追踪龙舟的全球航线？</h3>
+                            <p className="text-lg opacity-85 leading-relaxed">为观察龙舟文化如何进入海外社交媒体空间，本研究采集了TikTok、YouTube和Facebook三个平台的公开传播数据。数据包括视频、帖子以及用户评论，通过文本清洗、关键词提取和主题分类，分析海外用户如何观看、讨论和理解龙舟。</p>
+                        </div>
+                        
+                        <div className="text-center mb-8">
+                            <div className="text-5xl font-bold bg-gradient-to-r from-[#FF4D4F] via-[#FF9F1C] to-[#F9C74F] bg-clip-text text-transparent"><AnimatedNumber value={6534} /> 条内容</div>
+                            <p className="text-xl opacity-80 mt-4">记录了一条龙舟从线下节庆到线上传播的迁徙路径。</p>
+                        </div>
+                        
+                        <div className="glass-box">
+                            <h3 className="text-xl font-bold mb-6 text-[#4CC9F0]">数据处理流程</h3>
+                            <div className="flex flex-wrap justify-center items-center gap-4">
+                                {[{ step: '1', label: '原始数据', color: '#4CC9F0' }, { step: '2', label: '清洗', color: '#43D9C5' }, { step: '3', label: '文本分析', color: '#F9C74F' }, { step: '4', label: '主题分类', color: '#FF9F1C' }, { step: '5', label: '可视化', color: '#FF4D4F' }].map((item, index) => (
+                                    <React.Fragment key={item.step}>
+                                        <div className="flex flex-col items-center">
+                                            <div className="w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg" style={{ backgroundColor: `${item.color}30`, color: item.color }}>{item.step}</div>
+                                            <span className="mt-2 text-sm opacity-80">{item.label}</span>
+                                        </div>
+                                        {index < 4 && <svg width="30" height="20" viewBox="0 0 30 20"><path d="M0,10 L25,10 M20,5 L25,10 L20,15" stroke={item.color} strokeWidth="2" fill="none" /></svg>}
+                                    </React.Fragment>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function GlobalMapPage() {
+            const [selectedCountry, setSelectedCountry] = React.useState(null);
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="max-w-6xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 text-[#4CC9F0]">龙舟真的走向世界了吗？</h2>
+                        
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                            <div className="globe-container">
+                                <div className="globe">
+                                    {REAL_DATA.countries.map((country, index) => {
+                                        const angle = (country.lng + 180) / 360 * 360;
+                                        const latAngle = (90 - country.lat) / 180 * 180;
+                                        const x = 50 + Math.sin(latAngle * Math.PI / 180) * Math.cos(angle * Math.PI / 180) * 40;
+                                        const y = 50 + Math.sin(latAngle * Math.PI / 180) * Math.sin(angle * Math.PI / 180) * 40;
+                                        return (
+                                            <div key={country.name} className="absolute rounded-full cursor-pointer transition-all duration-300 hover:scale-150"
+                                                style={{ left: `${x}%`, top: `${y}%`, width: `${8 + country.count / 20}px`, height: `${8 + country.count / 20}px`, backgroundColor: country.count > 100 ? '#FF4D4F' : '#4CC9F0', boxShadow: `0 0 ${10 + country.count / 30}px ${country.count > 100 ? '#FF4D4F' : '#4CC9F0'}`, transform: 'translate(-50%, -50%)' }}
+                                                onClick={() => setSelectedCountry(country)} />
+                                        );
+                                    })}
+                                    <div className="absolute left-1/2 top-1/2 w-4 h-4 rounded-full bg-[#FF4D4F] transform -translate-x-1/2 -translate-y-1/2" />
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h3 className="text-2xl font-bold mb-4 text-[#F9C74F]">数据发现</h3>
+                                <p className="text-lg opacity-85 leading-relaxed mb-6">中国龙舟已经进入全球数字传播空间。我们在YouTube、TikTok和Facebook三个平台上，发现了9个国家和地区的龙舟相关内容。</p>
+                                <div className="text-3xl font-bold text-[#FF4D4F] mb-2"><AnimatedNumber value={9} /> 个国家/地区</div>
+                                <div className="text-xl opacity-80 mb-4"><AnimatedNumber value={6534} /> 条公开内容</div>
+                                <p className="text-lg opacity-85">但传播范围扩大，并不意味着文化信息完整抵达。</p>
+                                
+                                {selectedCountry && (
+                                    <div className="glass-box mt-6">
+                                        <h4 className="text-xl font-bold text-[#4CC9F0]">{selectedCountry.name}</h4>
+                                        <p className="mt-2">传播内容：{selectedCountry.count}条</p>
+                                        <div className="flex flex-wrap gap-2 mt-2">
+                                            {selectedCountry.keywords.map((kw, i) => (
+                                                <span key={i} className="px-3 py-1 rounded-full text-sm bg-[rgba(76,201,240,0.2)] text-[#4CC9F0]">{kw}</span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        
+                        <div className="text-center mt-12">
+                            <div className="text-2xl font-bold text-[#9B5DE5]">当世界开始认识Dragon Boat，我们想知道：世界看到的究竟是哪一种龙舟？</div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function ContentAnalysisPage() {
+            const [activeSegment, setActiveSegment] = React.useState(0);
+            React.useEffect(() => {
+                const timer = setInterval(() => setActiveSegment(prev => (prev + 1) % REAL_DATA.contentTypes.length), 2000);
+                return () => clearInterval(timer);
+            }, []);
+            
+            const totalCount = REAL_DATA.contentTypes.reduce((sum, item) => sum + item.count, 0);
+            
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="max-w-6xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 bg-gradient-to-r from-[#FF9F1C] via-[#FF4D4F] to-[#F9C74F] bg-clip-text text-transparent">世界看到的是哪一种龙舟？</h2>
+                        
+                        <p className="text-lg text-center opacity-85 mb-8 max-w-2xl mx-auto">在全球传播中，并不是所有文化信息拥有相同的传播机会。</p>
+                        
+                        <div className="flex h-40 rounded-lg overflow-hidden max-w-4xl mx-auto mb-12">
+                            {REAL_DATA.contentTypes.map((item, index) => {
+                                const width = (item.count / totalCount) * 100;
+                                const isActive = index <= activeSegment;
+                                return (
+                                    <div key={item.name} className="relative flex items-center justify-center transition-all duration-1000" style={{ width: `${width}%`, backgroundColor: isActive ? item.color : 'rgba(255,255,255,0.1)', opacity: isActive ? 1 : 0.3 }}>
+                                        {isActive && <div className="text-center"><div className="text-xl font-bold text-white">{item.name}</div><div className="text-lg opacity-80">{item.count}</div><div className="text-sm opacity-60">{item.percentage}%</div></div>}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        
+                        <div className="text-center mb-8">
+                            <div className="text-4xl font-bold text-[#FF4D4F]"><AnimatedNumber value={78} suffix="%" /> 的内容</div>
+                            <p className="text-xl opacity-80 mt-4">集中于节庆和竞技场景</p>
+                        </div>
+                        
+                        <p className="text-lg opacity-85 leading-relaxed mb-8 max-w-2xl mx-auto">强视觉、强参与性的内容更容易进入海外用户视野，而历史来源和文化背景需要更多解释空间。</p>
+                        
+                        <div className="glass-box text-center py-8">
+                            <div className="text-2xl font-bold text-[#9B5DE5]">为什么这些内容更容易被世界看见？</div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function AlgorithmPage() {
+            const [phase, setPhase] = React.useState(0);
+            
+            React.useEffect(() => {
+                const timer = setInterval(() => {
+                    setPhase(prev => {
+                        if (prev >= 3) return 3;
+                        return prev + 1;
+                    });
+                }, 1500);
+                return () => clearInterval(timer);
+            }, []);
+            
+            const quadrants = [
+                { name: "高热度 × 低解释", content: "竞技内容", color: "#FF4D4F", x: 100, y: 60 },
+                { name: "高热度 × 中解释", content: "节庆内容", color: "#FF9F1C", x: 300, y: 60 },
+                { name: "低热度 × 高解释", content: "源流内容", color: "#F9C74F", x: 100, y: 260 },
+                { name: "低热度 × 高文化", content: "历史文化内容", color: "#9B5DE5", x: 300, y: 260 },
+            ];
+            
+            const dataPoints = [
+                { x: 80, y: 50, r: 12, type: '竞技', color: '#FF4D4F' },
+                { x: 120, y: 70, r: 10, type: '竞技', color: '#FF4D4F' },
+                { x: 90, y: 80, r: 8, type: '竞技', color: '#FF4D4F' },
+                { x: 280, y: 50, r: 10, type: '节庆', color: '#FF9F1C' },
+                { x: 320, y: 70, r: 8, type: '节庆', color: '#FF9F1C' },
+                { x: 300, y: 80, r: 6, type: '节庆', color: '#FF9F1C' },
+                { x: 80, y: 250, r: 6, type: '源流', color: '#F9C74F' },
+                { x: 120, y: 270, r: 5, type: '源流', color: '#F9C74F' },
+                { x: 280, y: 250, r: 5, type: '文化', color: '#9B5DE5' },
+                { x: 320, y: 270, r: 4, type: '文化', color: '#9B5DE5' },
+            ];
+            
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="max-w-6xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 text-[#9B5DE5]">谁决定了龙舟被看见的方式？</h2>
+                        
+                        <p className="text-lg text-center opacity-85 mb-8 max-w-3xl mx-auto">在数字平台中，文化传播不再只是文化内容之间的竞争，也是算法分发机制下的竞争。</p>
+                        
+                        <div className="glass-box p-8 mb-8">
+                            <div className="relative h-80">
+                                <svg width="100%" height="100%" viewBox="0 0 400 320">
+                                    <line x1="200" y1="20" x2="200" y2="300" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+                                    <line x1="40" y1="160" x2="360" y2="160" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+                                    
+                                    <text x="370" y="175" fontSize="12" fill="rgba(255,255,255,0.5)">文化解释程度 →</text>
+                                    <text x="210" y="30" fontSize="12" fill="rgba(255,255,255,0.5)">传播热度 ↑</text>
+                                    
+                                    {quadrants.map((q, i) => (
+                                        <rect key={i} x={q.x - 70} y={q.y - 35} width="140" height="70" fill={`${q.color}10`} stroke={q.color} strokeWidth="1" />
+                                    ))}
+                                    
+                                    {quadrants.map((q, i) => (
+                                        <g key={i}>
+                                            <text x={q.x} y={q.y - 10} fontSize="11" fill={q.color} textAnchor="middle">{q.name}</text>
+                                            <text x={q.x} y={q.y + 10} fontSize="14" fill={q.color} textAnchor="middle" fontWeight="bold">{q.content}</text>
+                                        </g>
+                                    ))}
+                                    
+                                    {dataPoints.map((point, i) => (
+                                        <circle key={i} cx={point.x} cy={point.y} r={point.r} fill={point.color} opacity={phase >= 1 ? 0.8 : 0} className="transition-opacity duration-500" />
+                                    ))}
+                                    
+                                    {phase >= 2 && (
+                                        <>
+                                            <circle cx={100} cy={65} r={40} fill="rgba(255,77,79,0.1)" className="animate-pulse" />
+                                            <circle cx={300} cy={65} r={35} fill="rgba(255,159,28,0.1)" className="animate-pulse" />
+                                        </>
+                                    )}
+                                </svg>
+                            </div>
+                            
+                            <div className="mt-6 text-center">
+                                <p className="text-lg opacity-85">算法根据点击、停留和互动不断强化容易产生反馈的内容。竞技和节庆内容更容易获得传播优势。</p>
+                            </div>
+                        </div>
+                        
+                        <div className="text-center mb-8">
+                            <div className="text-2xl font-bold text-[#F9C74F]">算法放大了传播效率，却不会自动补充文化背景。</div>
+                        </div>
+                        
+                        <div className="glass-box text-center py-8">
+                            <div className="text-2xl font-bold text-[#9B5DE5]">那么，海外用户最终理解了多少？</div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function CultureLadderPage() {
+            const [currentNode, setCurrentNode] = React.useState(0);
+            
+            React.useEffect(() => {
+                const timer = setInterval(() => {
+                    setCurrentNode(prev => {
+                        if (prev >= REAL_DATA.culturalFunnel.length - 1) return REAL_DATA.culturalFunnel.length - 1;
+                        return prev + 1;
+                    });
+                }, 2000);
+                return () => clearInterval(timer);
+            }, []);
+            
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="max-w-6xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 bg-gradient-to-r from-[#9B5DE5] via-[#F9C74F] to-[#4CC9F0] bg-clip-text text-transparent">世界认识了龙舟，但认识到哪里？</h2>
+                        
+                        <p className="text-lg text-center opacity-85 mb-8 max-w-2xl mx-auto">我们进一步分析了5236条海外评论。评论中的高频词显示，海外用户已经形成了对龙舟的基本认知。他们知道Dragon Boat，也知道Race和Festival。但涉及文化来源和历史背景的关键词出现频率明显下降。</p>
+                        
+                        <div className="relative max-w-4xl mx-auto">
+                            <svg viewBox="0 0 800 200" className="w-full">
+                                <path d="M50,100 Q200,100 400,100 T750,100" stroke="rgba(255,255,255,0.2)" strokeWidth="3" fill="none" strokeDasharray="10,5" />
+                                
+                                {REAL_DATA.culturalFunnel.map((node, index) => {
+                                    const x = 50 + (index * 116.67);
+                                    const isActive = index <= currentNode;
+                                    const brightness = isActive ? 1 : 0.3;
+                                    const isLast = index === REAL_DATA.culturalFunnel.length - 1;
+                                    const actualBrightness = isLast ? 0.5 : brightness;
+                                    
+                                    return (
+                                        <g key={node.keyword}>
+                                            <circle cx={x} cy={100} r={15 + node.freq / 60} fill={node.color} opacity={actualBrightness} className={isActive && !isLast ? 'animate-pulse' : ''} />
+                                            <text x={x} y={100} fontSize="14" fill="white" textAnchor="middle" fontWeight="bold">{node.keyword}</text>
+                                            <text x={x} y={125} fontSize="11" fill={node.color} textAnchor="middle">{node.label} · {node.percentage}%</text>
+                                            {index < REAL_DATA.culturalFunnel.length - 1 && (
+                                                <circle cx={x + 58.33} cy={100} r="3" fill="#F9C74F" opacity={isActive ? 1 : 0} />
+                                            )}
+                                        </g>
+                                    );
+                                })}
+                                
+                                <g className={currentNode > 0 ? 'opacity-100' : 'opacity-0'} transition="opacity">
+                                    <ellipse cx={50 + currentNode * 116.67} cy={100} rx="25" ry="15" fill="rgba(249,199,79,0.2)" />
+                                    <path d={`M${50 + (currentNode - 1) * 116.67},95 L${50 + currentNode * 116.67},100 L${50 + (currentNode - 1) * 116.67},105`} fill="#F9C74F" />
+                                </g>
+                            </svg>
+                        </div>
+                        
+                        <div className="glass-box text-center py-8 mb-12 mt-8">
+                            <div className="text-xl font-bold text-[#F9C74F]">数据发现</div>
+                            <p className="text-lg opacity-85 mt-2">龙舟完成了从"中国节日"到"全球符号"的转变。但从"符号"到"文化"的距离，仍然需要更多解释。</p>
+                        </div>
+                        
+                        <div className="text-center">
+                            <div className="text-2xl font-bold text-[#9B5DE5]">传播抵达世界，文化是否也同步抵达？</div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function CommentAnalysisPage() {
+            const [selectedComment, setSelectedComment] = React.useState(null);
+            const [showArrival, setShowArrival] = React.useState(false);
+            
+            React.useEffect(() => {
+                setTimeout(() => setShowArrival(true), 3000);
+            }, []);
+            
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <StarBackground />
+                    <div className="max-w-6xl mx-auto relative z-10">
+                        <h2 className="text-3xl text-center mb-8 text-[#4CC9F0]">世界喜欢龙舟，但理解龙舟吗？</h2>
+                        
+                        <p className="text-lg text-center opacity-85 mb-8 max-w-2xl mx-auto">我们分析了5236条海外评论，想知道用户到底理解了多少关于龙舟的文化信息。</p>
+                        
+                        <div className="relative h-80 mb-8">
+                            {REAL_DATA.comments.map((comment, i) => (
+                                <div key={i} className={`comment-bubble float-bubble ${showArrival ? 'opacity-100' : 'opacity-0'}`} 
+                                    style={{ 
+                                        left: `${comment.x}%`, 
+                                        top: `${comment.y}%`, 
+                                        backgroundColor: `${comment.color}20`, 
+                                        border: `1px solid ${comment.color}`, 
+                                        color: comment.color,
+                                        animationDelay: `${i * 0.1}s`,
+                                    }}
+                                    onClick={() => setSelectedComment(comment)}>
+                                    <span>{comment.text.substring(0, 20)}...</span>
+                                </div>
+                            ))}
+                            
+                            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                                <svg width="120" height="70" viewBox="0 0 120 70">
+                                    <path d="M10,35 L25,10 L95,10 L110,35 L95,60 L25,60 Z" fill="rgba(255,255,255,0.1)" stroke="#F9C74F" strokeWidth="2" />
+                                    <circle cx="60" cy="35" r="12" fill="#FF4D4F" />
+                                    <path d="M54,35 L58,39 L66,31" stroke="#fff" strokeWidth="2" fill="none" />
+                                </svg>
+                            </div>
+                        </div>
+                        
+                        <div className="glass-box p-8 mb-8">
+                            <h3 className="text-xl font-bold mb-6 text-[#F9C74F]">评论主题比例</h3>
+                            <div className="flex justify-center flex-wrap gap-6 mb-8">
+                                {REAL_DATA.commentCategories.map((cat, i) => (
+                                    <div key={i} className="flex items-center gap-3 group">
+                                        <div className="w-5 h-5 rounded-full transition-all duration-300 group-hover:scale-125 group-hover:shadow-lg" style={{ backgroundColor: cat.color, boxShadow: `0 0 15px ${cat.color}40` }} />
+                                        <span className="text-sm opacity-90 font-medium">{cat.name}</span>
+                                        <span className="text-sm font-bold" style={{ color: cat.color }}>{cat.percentage}%</span>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="flex justify-center">
+                                <svg width="260" height="260" viewBox="0 0 260 260" className="drop-shadow-2xl">
+                                    <defs>
+                                        {REAL_DATA.commentCategories.map((cat, i) => (
+                                            <linearGradient key={i} id={`grad-${i}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stopColor={cat.color} stopOpacity="0.9" />
+                                                <stop offset="100%" stopColor={cat.color} stopOpacity="0.6" />
+                                            </linearGradient>
+                                        ))}
+                                        <filter id="glow">
+                                            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                                            <feMerge>
+                                                <feMergeNode in="coloredBlur"/>
+                                                <feMergeNode in="SourceGraphic"/>
+                                            </feMerge>
+                                        </filter>
+                                    </defs>
+                                    <circle cx="130" cy="130" r="85" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="2" />
+                                    <circle cx="130" cy="130" r="75" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+                                    {REAL_DATA.commentCategories.reduce((acc, cat, i) => {
+                                        const startAngle = acc;
+                                        const endAngle = acc + (cat.percentage / 100) * Math.PI * 2;
+                                        const x1 = 130 + 80 * Math.cos(startAngle);
+                                        const y1 = 130 + 80 * Math.sin(startAngle);
+                                        const x2 = 130 + 80 * Math.cos(endAngle);
+                                        const y2 = 130 + 80 * Math.sin(endAngle);
+                                        const largeArc = cat.percentage > 50 ? 1 : 0;
+                                        
+                                        return (
+                                            <path key={i} d={`M130,130 L${x1},${y1} A80,80 0 ${largeArc},1 ${x2},${y2} Z`} fill={`url(#grad-${i})`} stroke="rgba(15,15,35,0.5)" strokeWidth="2" filter="url(#glow)" className="transition-all duration-300 hover:opacity-80" />
+                                        );
+                                    }, 0)}
+                                    <circle cx="130" cy="130" r="50" fill="#0F0F23" stroke="rgba(255,255,255,0.1)" strokeWidth="2" />
+                                    <circle cx="130" cy="130" r="45" fill="rgba(255,255,255,0.02)" />
+                                    <text x="130" y="125" fontSize="20" fontWeight="bold" fill="white" textAnchor="middle">5236</text>
+                                    <text x="130" y="150" fontSize="12" fill="rgba(255,255,255,0.6)" textAnchor="middle">条评论</text>
+                                    {REAL_DATA.commentCategories.reduce((acc, cat, i) => {
+                                        const startAngle = acc + (cat.percentage / 100) * Math.PI;
+                                        const x = 130 + 65 * Math.cos(startAngle);
+                                        const y = 130 + 65 * Math.sin(startAngle);
+                                        return (
+                                            <React.Fragment key={i}>
+                                                <circle cx={x} cy={y} r="6" fill={cat.color} className="animate-pulse" />
+                                                <circle cx={x} cy={y} r="3" fill="white" />
+                                            </React.Fragment>
+                                        );
+                                    }, 0)}
+                                </svg>
+                            </div>
+                        </div>
+                        
+                        {selectedComment && (
+                            <div className="glass-box p-6 text-center">
+                                <p className="text-xl" style={{ color: selectedComment.color }}>"{selectedComment.text}"</p>
+                                <p className="text-sm opacity-60 mt-2">分类：{selectedComment.type}</p>
+                            </div>
+                        )}
+                        
+                        <div className="text-center mt-8">
+                            <p className="text-lg opacity-85">评论中的高频词显示，Dragon Boat、Race、Festival是最常被提及的关键词。而文化来源词如History、Origin、Qu Yuan出现较少。</p>
+                        </div>
+                        
+                        <div className="text-center mb-8">
+                            <div className="text-2xl font-bold text-[#F9C74F]">海外用户已经形成了符号认知，但文化来源认知仍然需要更多传播。</div>
+                        </div>
+                        
+                        <div className="glass-box text-center py-8">
+                            <div className="text-2xl font-bold text-[#9B5DE5]">不同平台，又会如何塑造不同版本的龙舟？</div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function PlatformComparisonPage() {
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="max-w-6xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 text-[#F9C74F]">同一条龙舟，三个平台如何讲述？</h2>
+                        
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div className="glass-box p-6 border-t-4 border-[#9B5DE5]">
+                                <h3 className="text-2xl font-bold mb-4 text-[#9B5DE5]">TikTok</h3>
+                                <p className="text-lg mb-4">快速视觉传播</p>
+                                <div className="flex flex-wrap gap-2 mb-4">
+                                    {REAL_DATA.platformData.tiktok.keywords.map((kw, i) => (
+                                        <span key={i} className="px-3 py-1 rounded-full text-sm bg-[rgba(155,93,229,0.2)] text-[#9B5DE5]">{kw}</span>
+                                    ))}
+                                </div>
+                                <p className="text-sm opacity-60 mb-4">{REAL_DATA.platformData.tiktok.comments}条评论</p>
+                                <p className="text-lg font-bold text-[#9B5DE5]">龙舟首先成为一种可观看的视觉符号。</p>
+                            </div>
+                            
+                            <div className="glass-box p-6 border-t-4 border-[#FF4D4F]">
+                                <h3 className="text-2xl font-bold mb-4 text-[#FF4D4F]">YouTube</h3>
+                                <p className="text-lg mb-4">长视频叙事</p>
+                                <div className="space-y-2 mb-4">
+                                    {REAL_DATA.platformData.youtube.categories.map((cat, i) => (
+                                        <div key={i} className="flex justify-between">
+                                            <span className="text-sm">{cat}</span>
+                                            <span className="text-sm opacity-60">{REAL_DATA.platformData.youtube.categoryCounts[i]}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                                <p className="text-sm opacity-60 mb-4">{REAL_DATA.platformData.youtube.videos}条视频 | {REAL_DATA.platformData.youtube.comments}条评论</p>
+                                <p className="text-lg font-bold text-[#FF4D4F]">龙舟拥有更多讲述历史背景的可能。</p>
+                            </div>
+                            
+                            <div className="glass-box p-6 border-t-4 border-[#43D9C5]">
+                                <h3 className="text-2xl font-bold mb-4 text-[#43D9C5]">Facebook</h3>
+                                <p className="text-lg mb-4">社区传播</p>
+                                <div className="flex flex-wrap gap-2 mb-4">
+                                    {['用户', '组织', '活动'].map((kw, i) => (
+                                        <span key={i} className="px-3 py-1 rounded-full text-sm bg-[rgba(67,217,197,0.2)] text-[#43D9C5]">{kw}</span>
+                                    ))}
+                                </div>
+                                <p className="text-sm opacity-60 mb-4">{REAL_DATA.platformData.facebook.posts}条帖子 | {REAL_DATA.platformData.facebook.comments}条评论</p>
+                                <p className="text-lg font-bold text-[#43D9C5]">龙舟成为连接当地社群的重要活动。</p>
+                            </div>
+                        </div>
+                        
+                        <div className="text-center mt-12">
+                            <div className="text-2xl font-bold text-[#F9C74F]">平台决定文化被看见的方式，也影响文化被理解的深度。</div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function SankeyPage() {
+            const [flowPhase, setFlowPhase] = React.useState(0);
+            
+            React.useEffect(() => {
+                const timer = setInterval(() => {
+                    setFlowPhase(prev => {
+                        if (prev >= 3) return 3;
+                        return prev + 1;
+                    });
+                }, 2000);
+                return () => clearInterval(timer);
+            }, []);
+            
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]">
+                    <div className="max-w-6xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 text-[#FF4D4F]">龙舟没有消失，它正在被重新定义</h2>
+                        
+                        <p className="text-lg text-center opacity-85 mb-8 max-w-2xl mx-auto">数据显示，龙舟已经成功进入全球社交媒体。它成为比赛、节庆和视觉体验的一部分。但在传播过程中，一些需要背景解释的信息逐渐减少。</p>
+                        
+                        <div className="glass-box p-8">
+                            <div className="relative h-80">
+                                <svg width="100%" height="100%" viewBox="0 0 700 300">
+                                    {REAL_DATA.sankeyData.leftNodes.map((node, i) => {
+                                        const rectY = 20 + i * 55;
+                                        const rectHeight = node.value / 3;
+                                        const textY = rectY + rectHeight / 2 + 4;
+                                        return (
+                                            <React.Fragment key={node.name}>
+                                                <rect x="40" y={rectY} width="50" height={rectHeight} fill={node.color} opacity={flowPhase >= 1 ? 0.8 : 0.2} />
+                                                <text x="65" y={textY} fontSize="10" fill="white" textAnchor="middle">{node.name}</text>
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                    
+                                    {REAL_DATA.sankeyData.middleNodes.map((node, i) => {
+                                        const rectY = 100;
+                                        const rectHeight = node.value / 3;
+                                        const textY = rectY + rectHeight / 2 + 4;
+                                        return (
+                                            <React.Fragment key={node.name}>
+                                                <rect x={280 + i * 100} y={rectY} width="60" height={rectHeight} fill={node.color} opacity={flowPhase >= 2 ? 0.8 : 0.2} />
+                                                <text x={310 + i * 100} y={textY} fontSize="10" fill="white" textAnchor="middle">{node.name}</text>
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                    
+                                    {REAL_DATA.sankeyData.rightNodes.map((node, i) => {
+                                        const rectY = 15 + i * 45;
+                                        const rectHeight = node.value / 4;
+                                        const textY = rectY + rectHeight / 2 + 4;
+                                        return (
+                                            <React.Fragment key={node.name}>
+                                                <rect x="560" y={rectY} width="50" height={rectHeight} fill={node.color} opacity={flowPhase >= 3 ? 0.8 : 0.2} />
+                                                <text x="585" y={textY} fontSize="9" fill="white" textAnchor="middle">{node.name}</text>
+                                            </React.Fragment>
+                                        );
+                                    })}
+                                    
+                                    <path d="M90,45 Q160,50 280,110" stroke="#FF4D4F" strokeWidth="12" fill="none" opacity={flowPhase >= 1 ? 0.4 : 0} />
+                                    <path d="M90,100 Q160,95 280,130" stroke="#FF9F1C" strokeWidth="8" fill="none" opacity={flowPhase >= 1 ? 0.3 : 0} />
+                                    <path d="M90,155 Q160,160 280,150" stroke="#F9C74F" strokeWidth="6" fill="none" opacity={flowPhase >= 1 ? 0.2 : 0} />
+                                    <path d="M90,210 Q160,200 280,170" stroke="#4CC9F0" strokeWidth="10" fill="none" opacity={flowPhase >= 1 ? 0.5 : 0} />
+                                    <path d="M90,265 Q160,270 280,190" stroke="#43D9C5" strokeWidth="8" fill="none" opacity={flowPhase >= 1 ? 0.4 : 0} />
+                                    
+                                    <path d="M340,110 L380,115" stroke="#9B5DE5" strokeWidth="8" fill="none" opacity={flowPhase >= 2 ? 0.4 : 0} />
+                                    <path d="M340,130 L380,125" stroke="#9B5DE5" strokeWidth="6" fill="none" opacity={flowPhase >= 2 ? 0.3 : 0} />
+                                    <path d="M340,150 L380,145" stroke="#9B5DE5" strokeWidth="4" fill="none" opacity={flowPhase >= 2 ? 0.2 : 0} />
+                                    
+                                    <path d="M440,110 L480,115" stroke="#FF4D4F" strokeWidth="10" fill="none" opacity={flowPhase >= 2 ? 0.5 : 0} />
+                                    <path d="M440,130 L480,130" stroke="#FF4D4F" strokeWidth="8" fill="none" opacity={flowPhase >= 2 ? 0.4 : 0} />
+                                    <path d="M440,150 L480,145" stroke="#FF4D4F" strokeWidth="6" fill="none" opacity={flowPhase >= 2 ? 0.3 : 0} />
+                                    
+                                    <path d="M540,110 L560,120" stroke="#43D9C5" strokeWidth="8" fill="none" opacity={flowPhase >= 3 ? 0.4 : 0} />
+                                    <path d="M540,130 L560,145" stroke="#43D9C5" strokeWidth="6" fill="none" opacity={flowPhase >= 3 ? 0.3 : 0} />
+                                    <path d="M540,150 L560,170" stroke="#43D9C5" strokeWidth="4" fill="none" opacity={flowPhase >= 3 ? 0.2 : 0} />
+                                </svg>
+                            </div>
+                            
+                            <div className="mt-6 text-center">
+                                <p className="text-lg opacity-85">传播越广，信息并不一定越完整。某些流变宽，某些流变窄。</p>
+                            </div>
+                        </div>
+                        
+                        <div className="text-center mt-8">
+                            <div className="text-4xl font-bold bg-gradient-to-r from-[#FF4D4F] via-[#FF9F1C] to-[#F9C74F] bg-clip-text text-transparent">符号走得更快，故事走得更慢。</div>
+                        </div>
+                        
+                        <div className="text-center mt-8">
+                            <p className="text-lg opacity-85">当下一条龙舟视频出现在世界面前，我们希望世界记住的，只是它的名字，还是它背后的故事？</p>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function SummaryPage() {
+            const [phase, setPhase] = React.useState(0);
+            
+            React.useEffect(() => {
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting) {
+                        let step = 0;
+                        const timer = setInterval(() => {
+                            step++;
+                            setPhase(step);
+                            if (step >= 4) clearInterval(timer);
+                        }, 1500);
+                        return () => clearInterval(timer);
+                    }
+                }, { threshold: 0.3 });
+                
+                const section = document.getElementById('summary-page');
+                if (section) observer.observe(section);
+                return () => observer.disconnect();
+            }, []);
+            
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]" id="summary-page">
+                    <div className="max-w-7xl mx-auto">
+                        <h2 className="text-3xl text-center mb-8 text-[#F9C74F]">被看见之后，距离被理解还有多远？</h2>
+                        
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                            <div className="relative">
+                                <div className="absolute inset-0 opacity-20">
+                                    <svg viewBox="0 0 400 400" className="w-full h-full">
+                                        <circle cx="200" cy="200" r="180" fill="none" stroke="#4CC9F0" strokeWidth="0.5" />
+                                        <circle cx="200" cy="200" r="140" fill="none" stroke="#4CC9F0" strokeWidth="0.5" />
+                                        <circle cx="200" cy="200" r="100" fill="none" stroke="#4CC9F0" strokeWidth="0.5" />
+                                    </svg>
+                                </div>
+                                
+                                <div className="relative h-80 flex items-center justify-center">
+                                    <div className={`transition-all duration-1000 ${phase >= 3 ? 'opacity-100 scale-100' : 'opacity-50 scale-95'}`}>
+                                        <DragonBoat size="50%" />
+                                    </div>
+                                    
+                                    {phase >= 1 && REAL_DATA.countries.slice(0, 5).map((country, i) => {
+                                        const angle = (i * 72) * Math.PI / 180;
+                                        const x = 50 + Math.cos(angle) * 35;
+                                        const y = 50 + Math.sin(angle) * 35;
+                                        return (
+                                            <div key={country.name} className="absolute transition-all duration-500" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}>
+                                                <div className="w-3 h-3 rounded-full bg-[#FF4D4F] animate-pulse" />
+                                            </div>
+                                        );
+                                    })}
+                                    
+                                    {phase >= 2 && (
+                                        <div className="absolute inset-0">
+                                            {['Festival', 'Race', 'Culture'].map((kw, i) => {
+                                                const angle = ((i + 1) * 120) * Math.PI / 180;
+                                                const x = 50 + Math.cos(angle) * 25;
+                                                const y = 50 + Math.sin(angle) * 25;
+                                                const brightness = kw === 'Culture' ? 0.4 : 1;
+                                                return (
+                                                    <div key={kw} className="absolute transition-all duration-700" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)', opacity: brightness }}>
+                                                        <span className="px-3 py-1 rounded-full text-sm font-bold" style={{ backgroundColor: kw === 'Festival' ? '#F9C74F30' : kw === 'Race' ? '#FF9F1C30' : '#43D9C530', color: kw === 'Festival' ? '#F9C74F' : kw === 'Race' ? '#FF9F1C' : '#43D9C5' }}>{kw}</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                    
+                                    {phase >= 3 && (
+                                        <div className="absolute inset-0">
+                                            {['Dragon Boat', 'Race', 'Festival', 'History', 'Tradition', 'Origin'].map((kw, i) => {
+                                                const angle = (i * 60) * Math.PI / 180;
+                                                const x = 50 + Math.cos(angle) * 18;
+                                                const y = 50 + Math.sin(angle) * 18;
+                                                const isWeak = ['History', 'Tradition', 'Origin'].includes(kw);
+                                                return (
+                                                    <div key={kw} className="absolute transition-all duration-500" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)', opacity: isWeak ? 0.4 : 0.8 }}>
+                                                        <span className="text-xs font-bold" style={{ color: isWeak ? '#9B5DE5' : '#4CC9F0' }}>{kw}</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-6">
+                                <p className="text-lg opacity-85 leading-relaxed">
+                                    龙舟已经完成了全球传播的第一步。它成为比赛、节庆和视觉体验的一部分。
+                                </p>
+                                <p className="text-lg opacity-85 leading-relaxed">
+                                    但数据也提醒我们：一个文化符号传播得越广，并不代表它背后的故事传播得同样充分。
+                                </p>
+                                
+                                <div className="text-center py-6">
+                                    <div className="text-4xl font-bold bg-gradient-to-r from-[#FF4D4F] via-[#FF9F1C] to-[#F9C74F] bg-clip-text text-transparent">
+                                        符号传播速度，快于文化理解速度。
+                                    </div>
+                                </div>
+                                
+                                <div className="glass-box text-center py-4">
+                                    <div className="text-xl font-bold text-[#9B5DE5]">而这，可能只是数字时代非遗传播的一个缩影。</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function ElevationPage() {
+            const [phase, setPhase] = React.useState(0);
+            const [showFinalText, setShowFinalText] = React.useState(false);
+            
+            React.useEffect(() => {
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting) {
+                        let step = 0;
+                        const timer = setInterval(() => {
+                            step++;
+                            setPhase(step);
+                            if (step >= 5) {
+                                clearInterval(timer);
+                                setTimeout(() => setShowFinalText(true), 3000);
+                            }
+                        }, 2000);
+                        return () => clearInterval(timer);
+                    }
+                }, { threshold: 0.2 });
+                
+                const section = document.getElementById('elevation-page');
+                if (section) observer.observe(section);
+                return () => observer.disconnect();
+            }, []);
+            
+            return (
+                <section className="section bg-gradient-to-b from-[#0F0F23] via-[#1a1a3e] to-[#0F0F23]" id="elevation-page">
+                    <div className="relative w-full">
+                        <WaterBackground />
+                        
+                        <div className="relative z-10 max-w-7xl mx-auto">
+                            <h2 className="text-3xl text-center mb-8 text-[#9B5DE5]">当龙舟都需要寻找自己的源头</h2>
+                            
+                            <div className="relative h-80 mb-12">
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    <div className="relative w-full h-full max-w-5xl">
+                                        <svg width="100%" height="100%" viewBox="0 0 700 200" className="absolute inset-0 z-0">
+                                            <line x1="100" y1="100" x2="250" y2="100" stroke="#FF4D4F" strokeWidth="2" strokeDasharray="5,5" opacity={phase >= 1 ? 0.5 : 0} />
+                                            <line x1="350" y1="100" x2="600" y2="100" stroke="#F9C74F" strokeWidth="2" strokeDasharray="5,5" opacity={phase >= 2 ? 0.5 : 0} />
+                                            
+                                            {phase >= 1 && (
+                                                <>
+                                                    <g className="animate-pulse">
+                                                        <circle cx="120" cy="90" r="22" fill="none" stroke="#FF4D4F" strokeWidth="2" />
+                                                        <text x="120" y="95" fontSize="11" fill="#FF4D4F" textAnchor="middle">Dragon Boat</text>
+                                                    </g>
+                                                    <g className="animate-pulse" style={{ animationDelay: '0.2s' }}>
+                                                        <circle cx="170" cy="110" r="18" fill="none" stroke="#FF9F1C" strokeWidth="2" />
+                                                        <text x="170" y="115" fontSize="9" fill="#FF9F1C" textAnchor="middle">Race</text>
+                                                    </g>
+                                                    <g className="animate-pulse" style={{ animationDelay: '0.4s' }}>
+                                                        <circle cx="220" cy="85" r="18" fill="none" stroke="#F9C74F" strokeWidth="2" />
+                                                        <text x="220" y="90" fontSize="9" fill="#F9C74F" textAnchor="middle">Festival</text>
+                                                    </g>
+                                                </>
+                                            )}
+                                            
+                                            {phase >= 2 && (
+                                                <>
+                                                    <circle cx="450" cy="90" r="18" fill="none" stroke="#F9C74F" strokeWidth="2" opacity={phase >= 2 ? 0.9 : 0.3} />
+                                                    <text x="450" y="95" fontSize="9" fill="#F9C74F" textAnchor="middle" opacity={phase >= 2 ? 0.9 : 0.3}>History</text>
+                                                    <circle cx="510" cy="110" r="15" fill="none" stroke="#F9C74F" strokeWidth="2" opacity={phase >= 2 ? 0.7 : 0.2} />
+                                                    <text x="510" y="115" fontSize="8" fill="#F9C74F" textAnchor="middle" opacity={phase >= 2 ? 0.7 : 0.2}>Tradition</text>
+                                                    <circle cx="560" cy="85" r="15" fill="none" stroke="#F9C74F" strokeWidth="2" opacity={phase >= 2 ? 0.5 : 0.1} />
+                                                    <text x="560" y="90" fontSize="8" fill="#F9C74F" textAnchor="middle" opacity={phase >= 2 ? 0.5 : 0.1}>Origin</text>
+                                                </>
+                                            )}
+                                        </svg>
+                                        
+                                        <div className={`absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-1000 ${phase <= 3 ? 'opacity-100 scale-100' : 'opacity-0 scale-0'}`}>
+                                            <DragonBoat3D size="60%" />
+                                        </div>
+                                        
+                                        {phase >= 4 && (
+                                            <div className="absolute inset-0 flex items-center justify-center z-20">
+                                                {[...Array(20)].map((_, i) => (
+                                                    <div 
+                                                        key={i}
+                                                        className="absolute w-2 h-2 rounded-full bg-[#F9C74F] animate-ping"
+                                                        style={{ 
+                                                            left: `${50 + Math.cos(i * 0.3) * (30 + Math.random() * 20)}%`,
+                                                            top: `${50 + Math.sin(i * 0.3) * (30 + Math.random() * 20)}%`,
+                                                            animationDelay: `${i * 0.1}s`,
+                                                            opacity: phase >= 4 ? 1 : 0,
+                                                            transition: 'opacity 1s'
+                                                        }}
+                                                    />
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                                
+                                {phase >= 1 && (
+                                    <div className="absolute top-8 left-8">
+                                        <div className="text-lg font-bold text-[#FF4D4F] mb-2">被世界看见</div>
+                                        <div className="text-sm opacity-60">快速传播的信息</div>
+                                    </div>
+                                )}
+                                
+                                {phase >= 2 && (
+                                    <div className="absolute top-8 right-8">
+                                        <div className="text-lg font-bold text-[#F9C74F] mb-2">被进一步理解</div>
+                                        <div className="text-sm opacity-60">需要更多解释才能抵达</div>
+                                    </div>
+                                )}
+                                
+                                {phase >= 3 && (
+                                    <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-center">
+                                        <div className="px-6 py-3 glass-box">
+                                            <p className="text-lg text-[#4CC9F0]">龙舟传播的距离不断扩大，但文化理解的距离，并没有同步缩短。</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            
+                            <div className={`glass-box p-8 mb-12 max-w-3xl mx-auto transition-all duration-1000 ${phase >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+                                <p className="text-lg opacity-85 leading-relaxed">
+                                    数据告诉我们，龙舟已经成功进入全球传播空间。但传播的扩大，并不意味着文化信息完整抵达。
+                                </p>
+                                <p className="text-lg opacity-85 leading-relaxed mt-4">
+                                    在社交媒体环境中，比赛、节庆和视觉符号更容易被快速传播，而承载历史记忆和文化来源的信息，则需要更长的解释路径。
+                                </p>
+                                <p className="text-lg opacity-85 leading-relaxed mt-4">
+                                    龙舟所面对的，并不是一个孤立的问题，而是数字时代非遗传播共同面临的挑战。
+                                </p>
+                            </div>
+                            
+                            <div className={`glass-box p-8 mb-16 transition-all duration-1000 ${phase >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+                                <h3 className="text-2xl font-bold text-[#F9C74F] mb-4 text-center">这样的传播困境，也存在于更多非遗之中</h3>
+                                <p className="text-lg opacity-80 max-w-2xl mx-auto text-center">
+                                    与龙舟相比，许多"小而美"的非遗缺少天然的全球认知基础，也缺少持续进入数字平台的机会。它们拥有独特的文化价值，但如何转换为适应数字传播环境的表达方式，仍然需要探索。
+                                </p>
+                            </div>
+                            
+                            <div className={`flex justify-center gap-16 mb-16 transition-all duration-1000 ${phase >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+                                <div className="text-center group">
+                                    <div className="relative w-48 h-36 rounded-xl overflow-hidden shadow-2xl mb-4 transform transition-all duration-500 group-hover:scale-110 group-hover:shadow-[0_0_30px_rgba(67,217,197,0.5)]">
+                                        <img src="images/dzdg.jpg" alt="侗族大歌" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-125" />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                                        <div className="absolute bottom-3 left-3 right-3">
+                                            <div className="text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">世界非物质文化遗产</div>
+                                        </div>
+                                    </div>
+                                    <span className="text-lg font-medium text-[#43D9C5]">侗族大歌</span>
+                                    <p className="text-xs text-white/60 mt-2 max-w-48">一种承载民族历史记忆的多声部民歌，需要通过新的数字表达方式被更多人理解。</p>
+                                </div>
+                                <div className="text-center group">
+                                    <div className="relative w-48 h-36 rounded-xl overflow-hidden shadow-2xl mb-4 transform transition-all duration-500 group-hover:scale-110 group-hover:shadow-[0_0_30px_rgba(249,199,79,0.5)]">
+                                        <img src="images/pyx.jpg" alt="皮影戏" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-125" />
+                                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                                        <div className="absolute bottom-3 left-3 right-3">
+                                            <div className="text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">世界非物质文化遗产</div>
+                                        </div>
+                                    </div>
+                                    <span className="text-lg font-medium text-[#F9C74F]">皮影戏</span>
+                                    <p className="text-xs text-white/60 mt-2 max-w-48">独特的视觉艺术语言，正在寻找传统技艺与数字传播之间的新连接。</p>
+                                </div>
+                            </div>
+                            
+                            <div className={`text-center mb-12 transition-all duration-1000 ${phase >= 5 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+                                <div className="text-2xl font-bold leading-relaxed text-[#F9C74F]">
+                                    数字时代，文化传播的第一步是被看见。<br/>
+                                    但真正的抵达，是让世界在认识一个符号之后，也理解它背后的故事。
+                                </div>
+                            </div>
+                            
+                            {showFinalText && (
+                                <div className="text-center">
+                                    <div className="glass-box p-8 max-w-2xl mx-auto">
+                                        <p className="text-xl leading-relaxed">
+                                            龙舟驶向世界之后，<br/>
+                                            真正需要抵达世界的，<br/>
+                                            不只是它的名字，<br/>
+                                            还有它背后的故事。
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        function App() {
+            React.useEffect(() => {
+                gsap.registerPlugin(ScrollTrigger);
+                
+                gsap.utils.toArray('.section').forEach((section, i) => {
+                    if (i === 0) return;
+                    gsap.from(section, {
+                        opacity: 0,
+                        y: 50,
+                        duration: 1,
+                        scrollTrigger: {
+                            trigger: section,
+                            start: 'top 80%',
+                            toggleActions: 'play none none reverse'
+                        }
+                    });
+                });
+                
+                gsap.from('.fade-in-section', {
+                    opacity: 0,
+                    x: -50,
+                    duration: 0.8,
+                    stagger: 0.2,
+                    scrollTrigger: {
+                        trigger: '.fade-in-section',
+                        start: 'top 70%'
+                    }
+                });
+                
+                gsap.from('.data-card', {
+                    scale: 0.8,
+                    opacity: 0,
+                    duration: 0.6,
+                    stagger: 0.15,
+                    scrollTrigger: {
+                        trigger: '.data-card',
+                        start: 'top 75%'
+                    }
+                });
+                
+                gsap.from('.globe-container', {
+                    rotateY: 180,
+                    opacity: 0,
+                    duration: 1.5,
+                    scrollTrigger: {
+                        trigger: '.globe-container',
+                        start: 'top 60%'
+                    }
+                });
+                
+                return () => {
+                    ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+                };
+            }, []);
+            
+            return (
+                <div>
+                    <HeroPage />
+                    <DataSourcePage />
+                    <GlobalMapPage />
+                    <ContentAnalysisPage />
+                    <AlgorithmPage />
+                    <CultureLadderPage />
+                    <CommentAnalysisPage />
+                    <PlatformComparisonPage />
+                    <SankeyPage />
+                    <SummaryPage />
+                    <ElevationPage />
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
